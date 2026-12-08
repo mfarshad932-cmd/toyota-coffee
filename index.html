@@ -817,7 +817,7 @@ async function placeOrder(sugar){
     const tblMatch = seatCode.match(/^([A-Za-z]+)/);
     const tblLetter = tblMatch ? tblMatch[1] : seatCode.charAt(0);
 
-    await fetch(SB_URL+'/rest/v1/orders',{
+    const res = await fetch(SB_URL+'/rest/v1/orders',{
       method:'POST',
       headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Prefer':'return=minimal'},
       body:JSON.stringify({
@@ -836,7 +836,28 @@ async function placeOrder(sugar){
         status: 'pending'
       })
     });
-  }catch(e){console.log(e)}
+    if(!res.ok) throw new Error('HTTP '+res.status);
+  }catch(e){
+    console.log(e);
+    isOrdering=false;
+    document.querySelectorAll('.sugar-item').forEach(btn=>{
+      btn.style.pointerEvents='';
+      btn.style.opacity='';
+    });
+    let err=document.getElementById('orderErr');
+    if(!err){
+      err=document.createElement('div');
+      err.id='orderErr';
+      err.style.cssText='margin:14px 0;padding:12px 14px;border:1px solid #ef444466;background:#2a0b0b;color:#fca5a5;border-radius:12px;text-align:center;font-size:14px;line-height:1.5';
+      const list=document.getElementById('sugarList');
+      if(list&&list.parentNode)list.parentNode.insertBefore(err,list);
+    }
+    err.textContent = lang==='ar'
+      ? '⚠️ لم يتم إرسال الطلب. تحقق من الإنترنت وحاول مرة أخرى'
+      : '⚠️ Order not sent. Check your internet and try again';
+    return;
+  }
+  const oldErr=document.getElementById('orderErr'); if(oldErr)oldErr.remove();
 
   lastSugar=sugar;
   lastSection=selectedSection;
