@@ -1,0 +1,30 @@
+name: Supabase keep-alive
+
+# Free Supabase projects pause after 7 days with little database activity.
+# This sends one small read request every day so the project stays awake.
+# If Supabase is already paused, the run FAILS and GitHub emails you.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # every day 06:17 UTC (09:17 Kuwait)
+  workflow_dispatch:        # "Run workflow" button for a manual test
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read 1 order from Supabase
+        env:
+          SB_URL: https://shgqofrjrstpurfnpzjx.supabase.co
+          # Same public anon key that is already in index.html
+          SB_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoZ3FvZnJqcnN0cHVyZm5wemp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNzU3ODQsImV4cCI6MjA5NDk1MTc4NH0.Gr86QnljlskTmJ1kAotaiMixQqqMp13lNrOUFPHgKy0
+        run: |
+          code=$(curl -sS -o body.txt -w '%{http_code}' --max-time 30 \
+            "$SB_URL/rest/v1/orders?select=id&limit=1" \
+            -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" || echo 000)
+          echo "Supabase HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase did not answer (HTTP $code). It may be paused - open supabase.com/dashboard and click Resume project."
+            exit 1
+          fi
+          echo "Supabase is awake."
